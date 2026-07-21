@@ -1,0 +1,6 @@
+@AnimeManagementSystem_HostAddress = http://localhost:5050
+
+GET {{AnimeManagementSystem_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

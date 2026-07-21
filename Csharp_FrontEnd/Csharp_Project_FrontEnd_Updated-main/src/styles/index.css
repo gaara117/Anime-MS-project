@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   DESIGN TOKENS — Anime Management System
+   Palette: near-black ink sidebar + crimson accent (anime energy)
+            + teal secondary, warm amber, soft neutral surfaces.
+   Type: Sora (display) / Inter (body) / JetBrains Mono (data)
+   ============================================================ */
+:root {
+  /* Core palette */
+  --bg: #F4F5F9;
+  --surface: #FFFFFF;
+  --surface-alt: #FAFAFD;
+  --ink: #171923;
+  --muted: #6B7280;
+  --muted-2: #9CA3AF;
+  --border: #E6E8F0;
+
+  --sidebar-bg: #12131C;
+  --sidebar-bg-2: #191B29;
+  --sidebar-text: #9AA0C0;
+  --sidebar-text-active: #FFFFFF;
+
+  --accent: #E63950;        /* crimson - primary */
+  --accent-dark: #C22B3E;
+  --accent-soft: #FDE7EA;
+
+  --teal: #14B8A6;
+  --teal-soft: #E3FBF7;
+
+  --amber: #F59E0B;
+  --amber-soft: #FEF3E0;
+
+  --indigo: #6366F1;
+  --indigo-soft: #EEEFFD;
+
+  --danger: #DC2626;
+  --danger-soft: #FDECEC;
+
+  --success: #16A34A;
+
+  /* Type */
+  --font-display: 'Sora', 'Segoe UI', sans-serif;
+  --font-body: 'Inter', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+
+  /* Radii & shadow */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(15, 15, 25, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 15, 25, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 15, 25, 0.14);
+}
+
+/* ============================================================
+   DARK THEME — overrides for [data-theme="dark"] on <html>
+   ============================================================ */
+[data-theme='dark'] {
+  --bg: #0D0E14;
+  --surface: #171923;
+  --surface-alt: #1D2030;
+  --ink: #EDEEF5;
+  --muted: #9AA0C0;
+  --muted-2: #6B7280;
+  --border: #2A2D40;
+
+  --sidebar-bg: #0A0A10;
+  --sidebar-bg-2: #14151F;
+  --sidebar-text: #9AA0C0;
+  --sidebar-text-active: #FFFFFF;
+
+  --accent: #FF4D65;
+  --accent-dark: #E63950;
+  --accent-soft: #3A1620;
+
+  --teal: #2DD4BF;
+  --teal-soft: #123330;
+
+  --amber: #FBBF24;
+  --amber-soft: #3A2C0E;
+
+  --indigo: #818CF8;
+  --indigo-soft: #23243D;
+
+  --danger: #F87171;
+  --danger-soft: #3A1616;
+
+  --success: #4ADE80;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+p { margin: 0; }
+
+a { color: inherit; text-decoration: none; }
+
+button { font-family: inherit; cursor: pointer; }
+
+input, select, textarea { font-family: inherit; }
+
+::selection { background: var(--accent-soft); color: var(--accent-dark); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #D8DAE6; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
