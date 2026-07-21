@@ -4,7 +4,6 @@ import { getAllGenres } from '../api/genreApi';
 import { getAllStudios } from '../api/studioApi';
 import { getAllUsers } from '../api/userApi';
 import { getAllAnimeGenre } from '../api/animeGenreApi';
-import { getAllFavorites } from '../api/favoriteApi';
 import { buildAnimeCatalog } from '../utils/animeUtils';
 import Loader from '../components/Loader';
 import Alert from '../components/Alert';
@@ -27,13 +26,12 @@ function StatCard({ label, value, accent }) {
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [topAnime, setTopAnime] = useState([]);
-  const [mostFavorited, setMostFavorited] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([getAllAnime(), getAllGenres(), getAllStudios(), getAllUsers(), getAllAnimeGenre(), getAllFavorites()])
-      .then(([anime, genres, studios, users, links, favorites]) => {
+    Promise.all([getAllAnime(), getAllGenres(), getAllStudios(), getAllUsers(), getAllAnimeGenre()])
+      .then(([anime, genres, studios, users, links]) => {
         setStats({
           anime: anime.data.length,
           genres: genres.data.length,
@@ -46,18 +44,6 @@ export default function Dashboard() {
           .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
           .slice(0, 6);
         setTopAnime(sorted);
-
-        // Count how many times each anime has been favorited, then rank the catalog by it.
-        const favoriteCounts = new Map();
-        favorites.data.forEach((f) => {
-          favoriteCounts.set(f.animeID, (favoriteCounts.get(f.animeID) || 0) + 1);
-        });
-        const mostLoved = catalog
-          .map((a) => ({ ...a, favoriteCount: favoriteCounts.get(a.animeID) || 0 }))
-          .filter((a) => a.favoriteCount > 0)
-          .sort((a, b) => b.favoriteCount - a.favoriteCount)
-          .slice(0, 6);
-        setMostFavorited(mostLoved);
       })
       .catch(() => setError('Please make sure the backend is running at https://localhost:7206.'))
       .finally(() => setLoading(false));
@@ -110,27 +96,6 @@ export default function Dashboard() {
                 <div className="featured-card__body">
                   <p className="featured-card__title">{a.title}</p>
                   <p className="featured-card__meta">{a.studioName || 'Studio not specified'}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="panel">
-        <h2 className="panel__title">Most Favorited Anime</h2>
-        {mostFavorited.length === 0 ? (
-          <p className="empty-state">No anime has been favorited yet.</p>
-        ) : (
-          <div className="featured-grid">
-            {mostFavorited.map((a) => (
-              <div className="featured-card" key={a.animeID}>
-                <AnimePoster anime={a} size="sm" />
-                <div className="featured-card__body">
-                  <p className="featured-card__title">{a.title}</p>
-                  <p className="featured-card__meta">
-                    ♥ {a.favoriteCount} {a.favoriteCount === 1 ? 'favorite' : 'favorites'}
-                  </p>
                 </div>
               </div>
             ))}

@@ -29,16 +29,21 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardLayout />}>
               <Route index element={<Home />} />
 
-              {/* Available to BOTH regular Users and Admins — read-only browsing,
-                  own profile, own favorites/reviews. Characters is shared too:
-                  Admin manages (add/update/delete), User can only favorite. */}
-              <Route path="anime-browse" element={<AnimeBrowse />} />
-              <Route path="anime-browse/:id" element={<AnimeDetails />} />
+              {/* Own profile — both Users and Admins */}
               <Route path="profile" element={<UserProfile />} />
+
+              {/* Characters — Admin can Create/Update/Delete characters here,
+                  regular Users can browse + favorite (fiiri Character.jsx —
+                  UI-ga waxaa lagu kala saaraa isAdmin). */}
               <Route path="characters" element={<Character />} />
 
-              {/* User-only screens — Admin doesn't need a personal favorites list. */}
+              {/* User-only screens — Admin-ku wuxuu leeyahay AnimeList.jsx
+                  (bogga maamulka) meesha halkan, sidaa darteed anime-browse
+                  (bogga lagu daawado) iyo my-favorites (favorites gaarka ah)
+                  waa Users oo kaliya. */}
               <Route element={<ProtectedRoute blockAdmin />}>
+                <Route path="anime-browse" element={<AnimeBrowse />} />
+                <Route path="anime-browse/:id" element={<AnimeDetails />} />
                 <Route path="my-favorites" element={<MyFavorites />} />
               </Route>
 

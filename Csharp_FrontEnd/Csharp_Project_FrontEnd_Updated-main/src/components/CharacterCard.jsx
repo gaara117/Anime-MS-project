@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
 import { getPosterTheme } from '../utils/posterTheme';
+import { useAuth } from '../context/AuthContext';
 
 // Kaad Tailwind ah oo loo isticmaalo Character.jsx iyo MyFavorites.jsx —
 // haddii ImageUrl la siiyay wax sawir ah waa la muujiyaa, haddii kalese
 // waxaa la sameeyaa "poster" gradient ah oo ku salaysan magaca (isla habka
 // AnimePoster.jsx ee anime-yada).
 //
-// Admin-ka: waxaa la tusaa Edit/Delete (isaga uma qorna favorite bis).
-// User-ka caadiga ah: waxaa la tusaa oo kaliya favorite bis-ka (♥/♡).
-export default function CharacterCard({ character, isFavorite, onToggleFavorite, busy, isAdmin, onEdit, onDelete }) {
+// Admin: wuxuu arkaa Edit/Delete (onEdit/onDelete), MA arko favorite button-ka.
+// User: wuxuu arkaa favorite button-ka oo kaliya (onToggleFavorite).
+export default function CharacterCard({ character, isFavorite, onToggleFavorite, onEdit, onDelete, busy }) {
+  const { isAdmin } = useAuth();
   const theme = getPosterTheme(character.name);
 
   return (
@@ -48,32 +50,41 @@ export default function CharacterCard({ character, isFavorite, onToggleFavorite,
 
       <div className="flex flex-1 flex-col gap-1 p-3">
         <h3 className="font-display text-sm font-semibold text-ink">{character.name}</h3>
-        <Link
-          to={`/dashboard/anime-browse/${character.animeID}`}
-          className="text-xs text-muted hover:text-accent hover:underline"
-        >
-          {character.animeTitle}
-        </Link>
+        {isAdmin ? (
+          <span className="text-xs text-muted">{character.animeTitle}</span>
+        ) : (
+          <Link
+            to={`/dashboard/anime-browse/${character.animeID}`}
+            className="text-xs text-muted hover:text-accent hover:underline"
+          >
+            {character.animeTitle}
+          </Link>
+        )}
         {character.description && (
           <p className="mt-1 line-clamp-2 text-xs text-muted-2">{character.description}</p>
         )}
 
-        {isAdmin && (
+        {isAdmin && (onEdit || onDelete) && (
           <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => onEdit?.(character)}
-              className="flex-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-ink transition hover:border-accent hover:text-accent"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete?.(character)}
-              className="flex-1 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
-            >
-              Delete
-            </button>
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(character)}
+                className="flex-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-ink transition hover:border-accent hover:text-accent"
+              >
+                Edit
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDelete(character)}
+                className="flex-1 rounded-md border border-danger px-2 py-1 text-xs font-medium text-danger transition hover:bg-danger hover:text-white disabled:opacity-50"
+              >
+                Delete
+              </button>
+            )}
           </div>
         )}
       </div>

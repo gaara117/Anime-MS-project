@@ -19,6 +19,17 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi("v1", options =>
 {
     options.AddDocumentTransformer<JwtBearerSecurityDocumentTransformer>();
+
+    // Xalka caabuqa "Required field is not provided" ee Swagger UI-ga
+    // (fiiri comment-ka faylka IntIsNoStringSchemaTransformer.cs).
+    options.AddSchemaTransformer<IntIsNoStringSchemaTransformer>();
+});
+
+// Ilaalin dheeraad ah (isla arrintaas): System.Text.Json-ka ha ku qasbin in
+// numbers-ku noqdaan "string ama number" — sax kaliya "number" ha ahaadeen.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict;
 });
 
 // === CORS: u oggolow React dev server-ka (localhost:3000) inuu API-ga wicito ===

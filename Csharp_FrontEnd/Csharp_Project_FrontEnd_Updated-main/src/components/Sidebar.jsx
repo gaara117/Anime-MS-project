@@ -24,8 +24,8 @@ export default function Sidebar({ open }) {
 
   const links = [
     { to: '/dashboard', label: 'Home', icon: icons.home, end: true },
-    { to: '/dashboard/anime-browse', label: 'Browse Anime', icon: icons.compass },
-    ...(!isAdmin ? [{ to: '/dashboard/characters', label: 'Characters', icon: icons.user }] : []),
+    ...(!isAdmin ? [{ to: '/dashboard/anime-browse', label: 'Browse Anime', icon: icons.compass }] : []),
+    { to: '/dashboard/characters', label: 'Characters', icon: icons.user },
     ...(!isAdmin ? [{ to: '/dashboard/my-favorites', label: 'My Favorites', icon: icons.heart }] : []),
     { to: '/dashboard/profile', label: 'My Profile', icon: icons.profile },
     ...(isAdmin ? [{ to: '/dashboard/overview', label: 'Dashboard', icon: icons.dashboard, admin: true }] : []),

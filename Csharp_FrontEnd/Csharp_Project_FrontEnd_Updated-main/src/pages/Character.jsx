@@ -10,8 +10,11 @@ import Loader from '../components/Loader';
 import Alert from '../components/Alert';
 import ConfirmModal from '../components/ConfirmModal';
 
-const emptyForm = { name: '', description: '', role: '', imageUrl: '', animeID: '' };
+const emptyForm = { characterID: null, name: '', description: '', role: '', imageUrl: '', animeID: '' };
 
+// Admin: wuxuu ku dari karaa (Create), badali karaa (Update), tirtiri karaa
+// (Delete) characters — MA saarto favorite. User: wuxuu arkaa oo kaliya, oo
+// wuxuu favorite saari karaa (ma badali karo, ma tirtiro).
 export default function Character() {
   const { user, isAdmin } = useAuth();
   const [searchParams] = useSearchParams();
@@ -27,13 +30,11 @@ export default function Character() {
   const [animeFilter, setAnimeFilter] = useState(searchParams.get('anime') || 'all');
   const [animeOptions, setAnimeOptions] = useState([]);
 
-  // Admin-only: create/edit/delete state
+  // Admin-only: create/edit form + delete confirmation
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
-  const [editingCharacter, setEditingCharacter] = useState(null); // null = create mode
-  const [deleteTarget, setDeleteTarget] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [validationErrors, setValidationErrors] = useState({});
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const loadCharacters = () => {
     setLoading(true);
@@ -55,7 +56,7 @@ export default function Character() {
   };
 
   useEffect(loadCharacters, []);
-  useEffect(loadFavorites, [user, isAdmin]);
+  useEffect(loadFavorites, [user]);
 
   const favoriteMap = useMemo(() => {
     const map = new Map();
@@ -72,7 +73,7 @@ export default function Character() {
   }, [characters, search, animeFilter]);
 
   const handleToggleFavorite = async (character) => {
-    if (!user || isAdmin) return;
+    if (!user) return;
     setBusyID(character.characterID);
     try {
       const existingFavoriteID = favoriteMap.get(character.characterID);
@@ -89,70 +90,52 @@ export default function Character() {
     }
   };
 
-  // ---- Admin-only CRUD handlers ----
-
   const openCreate = () => {
-    setForm(emptyForm);
-    setEditingCharacter(null);
-    setValidationErrors({});
+    setForm({ ...emptyForm, animeID: animeOptions[0]?.id ?? '' });
+    setError('');
     setFormOpen(true);
   };
 
-  const openEdit = (c) => {
+  const openEdit = (character) => {
     setForm({
-      name: c.name || '',
-      description: c.description || '',
-      role: c.role || '',
-      imageUrl: c.imageUrl || '',
-      animeID: c.animeID || '',
+      characterID: character.characterID,
+      name: character.name || '',
+      description: character.description || '',
+      role: character.role || '',
+      imageUrl: character.imageUrl || '',
+      animeID: character.animeID,
     });
-    setEditingCharacter(c);
-    setValidationErrors({});
+    setError('');
     setFormOpen(true);
-  };
-
-  const validateForm = () => {
-    const errors = {};
-    const trimmedName = form.name.trim();
-
-    if (!trimmedName) {
-      errors.name = 'Name is required.';
-    } else if (trimmedName.length < 2) {
-      errors.name = 'Name must be at least 2 characters long.';
-    }
-
-    if (!form.animeID) {
-      errors.animeID = 'Please select an anime.';
-    }
-
-    setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-
-    if (!validateForm()) return;
+    if (!form.name.trim() || !form.animeID) {
+      setError('Name and Anime are required.');
+      return;
+    }
 
     setSaving(true);
     const payload = {
+      characterID: form.characterID || 0,
       name: form.name.trim(),
       description: form.description.trim() || null,
       role: form.role.trim() || null,
       imageUrl: form.imageUrl.trim() || null,
       animeID: Number(form.animeID),
     };
+
     try {
-      if (editingCharacter) {
-        await updateCharacter({ ...payload, characterID: editingCharacter.characterID });
+      if (form.characterID) {
+        await updateCharacter(payload);
       } else {
         await createCharacter(payload);
       }
       setFormOpen(false);
       loadCharacters();
     } catch {
-      setError('Saving failed. Please make sure the backend is running and all required fields are filled in.');
+      setError('Could not save this character. Please make sure the backend is running.');
     } finally {
       setSaving(false);
     }
@@ -164,7 +147,7 @@ export default function Character() {
       setDeleteTarget(null);
       loadCharacters();
     } catch {
-      setError('Deletion failed.');
+      setError('Could not delete this character.');
     }
   };
 
@@ -172,17 +155,23 @@ export default function Character() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink">Characters</h1>
           <p className="text-sm text-muted">
             {isAdmin
-              ? 'Add, update, or remove characters from the catalog.'
+              ? 'Add, edit, or remove characters across the catalog.'
               : 'Browse every character across the catalog and save your favorites.'}
           </p>
         </div>
         {isAdmin && (
-          <button className="btn btn--primary" onClick={openCreate}>+ New Character</button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-dark"
+          >
+            + New Character
+          </button>
         )}
       </div>
 
@@ -221,67 +210,86 @@ export default function Character() {
               isFavorite={favoriteMap.has(c.characterID)}
               busy={busyID === c.characterID}
               onToggleFavorite={!isAdmin && user ? handleToggleFavorite : null}
-              isAdmin={isAdmin}
-              onEdit={openEdit}
-              onDelete={setDeleteTarget}
+              onEdit={isAdmin ? openEdit : null}
+              onDelete={isAdmin ? (ch) => setDeleteTarget(ch) : null}
             />
           ))}
         </div>
       )}
 
-      {isAdmin && formOpen && (
-        <div className="modal-overlay" onClick={() => setFormOpen(false)}>
-          <form className="modal modal--wide" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
-            <div className="modal__hero">
-              <div className="modal__hero-badge">✨ Character Editor</div>
-              <h3 className="modal__title">{editingCharacter ? 'Edit Character' : 'Add New Character'}</h3>
-              <p className="modal__hero-text">Add a character, tie it to an anime, and give it a role and image.</p>
-            </div>
-
-            <div className="form-grid">
-              <label className="field field--span2">
-                <span className="field__label">Name *</span>
-                <input className="field__input" value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                {validationErrors.name && <small style={{ color: 'red', marginTop: '5px', display: 'block' }}>{validationErrors.name}</small>}
+      {formOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setFormOpen(false)}>
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSubmit}
+            className="w-full max-w-md rounded-lg border border-border bg-surface p-5 shadow-lg"
+          >
+            <h3 className="font-display text-lg font-semibold text-ink">
+              {form.characterID ? 'Edit Character' : 'Add New Character'}
+            </h3>
+            <div className="mt-4 flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-ink">Name *</span>
+                <input
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
               </label>
-
-              <label className="field field--span2">
-                <span className="field__label">Description</span>
-                <textarea className="field__input" rows={3} value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })} />
-              </label>
-
-              <label className="field">
-                <span className="field__label">Role</span>
-                <input className="field__input" value={form.role}
-                  placeholder="Main, Supporting, Antagonist..."
-                  onChange={(e) => setForm({ ...form, role: e.target.value })} />
-              </label>
-
-              <label className="field">
-                <span className="field__label">Anime *</span>
-                <select className="field__input" value={form.animeID}
-                  onChange={(e) => setForm({ ...form, animeID: e.target.value })}>
-                  <option value="">-- Select Anime --</option>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-ink">Anime *</span>
+                <select
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                  value={form.animeID}
+                  onChange={(e) => setForm({ ...form, animeID: e.target.value })}
+                >
+                  <option value="">Select anime</option>
                   {animeOptions.map((a) => (
                     <option key={a.id} value={a.id}>{a.title}</option>
                   ))}
                 </select>
-                {validationErrors.animeID && <small style={{ color: 'red', marginTop: '5px', display: 'block' }}>{validationErrors.animeID}</small>}
               </label>
-
-              <label className="field field--span2">
-                <span className="field__label">Image URL (Optional)</span>
-                <input className="field__input" type="url" value={form.imageUrl}
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-ink">Role</span>
+                <input
+                  placeholder="Main, Supporting, Antagonist..."
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-ink">Image URL</span>
+                <input
+                  placeholder="https://..."
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                  value={form.imageUrl}
                   onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  placeholder="https://example.com/character.jpg" />
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-ink">Description</span>
+                <textarea
+                  rows={3}
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
               </label>
             </div>
-
-            <div className="modal__actions">
-              <button type="button" className="btn btn--ghost" onClick={() => setFormOpen(false)}>Cancel</button>
-              <button type="submit" className="btn btn--primary" disabled={saving}>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setFormOpen(false)}
+                className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-dark disabled:opacity-50"
+              >
                 {saving ? 'Saving...' : 'Save'}
               </button>
             </div>
@@ -289,15 +297,13 @@ export default function Character() {
         </div>
       )}
 
-      {isAdmin && (
-        <ConfirmModal
-          open={!!deleteTarget}
-          title="Delete Character"
-          message={`Are you sure you want to delete "${deleteTarget?.name}"?`}
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
-      )}
+      <ConfirmModal
+        open={!!deleteTarget}
+        title="Delete Character"
+        message={`Are you sure you want to delete "${deleteTarget?.name}"?`}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
